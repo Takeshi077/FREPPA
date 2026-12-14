@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
+const { getNextTermBegins } = require('../config/reportCalendar');
 const { validatePassword } = require('../utils/password');
 const {
   ADMISSION_FORMAT,
@@ -748,14 +749,15 @@ exports.generateReportCards = async (req, res) => {
     const { class_id, term_id, session_id } = req.body;
 
     const [currentTerm] = term_id
-      ? await pool.query('SELECT id FROM terms WHERE id = ?', [term_id])
-      : await pool.query('SELECT id FROM terms WHERE is_current = 1 LIMIT 1');
+      ? await pool.query('SELECT id, term_name FROM terms WHERE id = ?', [term_id])
+      : await pool.query('SELECT id, term_name FROM terms WHERE is_current = 1 LIMIT 1');
     const [currentSession] = session_id
-      ? await pool.query('SELECT id FROM sessions WHERE id = ?', [session_id])
-      : await pool.query('SELECT id FROM sessions WHERE is_current = 1 LIMIT 1');
+      ? await pool.query('SELECT id, session_name FROM sessions WHERE id = ?', [session_id])
+      : await pool.query('SELECT id, session_name FROM sessions WHERE is_current = 1 LIMIT 1');
 
     const finalTermId = currentTerm[0]?.id;
     const finalSessionId = currentSession[0]?.id;
+    const nextTermBegins = getNextTermBegins(currentTerm[0]?.term_name, currentSession[0]?.session_name);
 
     if (!finalTermId || !finalSessionId) {
       return res.status(400).json({ error: 'No active term or session set.' });
@@ -801,11 +803,12 @@ exports.generateReportCards = async (req, res) => {
       if (!rank) continue;
 
       await pool.query(
-        `INSERT INTO report_cards (student_id, term_id, session_id, grand_total, subject_count, average, class_position, total_students)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO report_cards (student_id, term_id, session_id, grand_total, subject_count, average, class_position, total_students, next_term_begins)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE grand_total = VALUES(grand_total), subject_count = VALUES(subject_count),
-         average = VALUES(average), class_position = VALUES(class_position), total_students = VALUES(total_students)`,
-        [student.id, finalTermId, finalSessionId, rank.grand_total, rank.subject_count, rank.average, rank.position, countMap[rank.class_id] || 0]
+         average = VALUES(average), class_position = VALUES(class_position), total_students = VALUES(total_students),
+         next_term_begins = COALESCE(VALUES(next_term_begins), next_term_begins)`,
+        [student.id, finalTermId, finalSessionId, rank.grand_total, rank.subject_count, rank.average, rank.position, countMap[rank.class_id] || 0, nextTermBegins]
       );
       generated++;
     }

@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { getNextTermBegins } = require('../config/reportCalendar');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -22,6 +23,16 @@ function calculateGrade(total) {
 function calculateRemark(grade) {
   const map = { A: 'Distinction', B: 'Very Good', C: 'Good', D: 'Average', E: 'Pass', F: 'Fail' };
   return map[grade] || null;
+}
+
+function formatNextTermBegins(value) {
+  if (!value) return '________________';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '________________' : date.toDateString();
+}
+
+function resolveNextTermBegins(meta, termName, sessionName) {
+  return meta?.next_term_begins || getNextTermBegins(termName, sessionName);
 }
 
 exports.getReportCard = async (req, res) => {
@@ -154,6 +165,7 @@ exports.getReportCard = async (req, res) => {
         total_students: countResult[0]?.count || 0,
         teacher_remark: getTeacherRemark(average),
         promotion_status: getPromotionStatus(average, termInfo[0]?.term_name),
+        next_term_begins: resolveNextTermBegins(report[0], termInfo[0]?.term_name, sessionInfo[0]?.session_name),
       },
       attendance: attendanceData,
       report_meta: report[0] || null,
@@ -297,7 +309,7 @@ exports.getReportPDF = async (req, res) => {
       return 'Advised to Repeat';
     }
     const teacherRemark = getTeacherRemark(average);
-    const promotionStatus = getPromotionStatus(average, term?.term_name);
+    const promotionStatus = getPromotionStatus(average, termInfo[0]?.term_name);
 
     const [report] = await pool.query(`
       SELECT * FROM report_cards
@@ -387,7 +399,7 @@ exports.getReportPDF = async (req, res) => {
       </tr>`;
     });
 
-    const nextTerm = meta.next_term_begins ? new Date(meta.next_term_begins).toDateString() : 'Mon Jan 04 2027';
+    const nextTerm = formatNextTermBegins(resolveNextTermBegins(meta, termInfo[0]?.term_name, sessionInfo[0]?.session_name));
 
     const html = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8">

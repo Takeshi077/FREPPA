@@ -468,7 +468,7 @@
 
             const grandTotal = results.reduce((sum, r) => sum + parseFloat(r.total_score || 0), 0);
             const avg = results.length > 0 ? (grandTotal / results.length) : 0;
-            const nextTerm = meta.next_term_begins ? new Date(meta.next_term_begins).toDateString() : 'Mon Jan 04 2027';
+            const nextTerm = summary?.next_term_begins ? new Date(summary.next_term_begins).toDateString() : '________________';
 
             document.getElementById('report-inner').innerHTML = `
                 <article class="rc">

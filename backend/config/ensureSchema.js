@@ -1,4 +1,5 @@
 const pool = require('./db');
+const { termCalendar } = require('./reportCalendar');
 
 const statements = [
   `CREATE TABLE IF NOT EXISTS questions (
@@ -110,6 +111,17 @@ const statements = [
 
   `CREATE INDEX idx_questions_subject ON questions(subject_id, is_active)`
 ];
+
+termCalendar.forEach(entry => {
+  statements.push(`
+    UPDATE report_cards rc
+    JOIN terms t ON rc.term_id = t.id
+    JOIN sessions s ON rc.session_id = s.id
+    SET rc.next_term_begins = '${entry.nextTermBegins}'
+    WHERE LOWER(TRIM(t.term_name)) = '${entry.termName.toLowerCase()}'
+      AND TRIM(s.session_name) = '${entry.sessionName}'
+  `);
+});
 
 async function ensureSchema() {
   for (let i = 0; i < statements.length; i++) {
