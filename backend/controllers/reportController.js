@@ -1,3 +1,4 @@
+const fs = require('fs');
 const pool = require('../config/db');
 const { getNextTermBegins } = require('../config/reportCalendar');
 
@@ -33,6 +34,26 @@ function formatNextTermBegins(value) {
 
 function resolveNextTermBegins(meta, termName, sessionName) {
   return meta?.next_term_begins || getNextTermBegins(termName, sessionName);
+}
+
+function getPuppeteerExecutablePath() {
+  const configured = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH || process.env.CHROMIUM_PATH;
+  if (configured) return configured;
+
+  const candidates = [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'
+  ];
+
+  return candidates.find(candidate => fs.existsSync(candidate)) || null;
 }
 
 exports.getReportCard = async (req, res) => {
@@ -524,9 +545,12 @@ exports.getReportPDF = async (req, res) => {
  </div>
 </body></html>`;
 
+    let browser;
     try {
       const puppeteer = require('puppeteer');
-      const browser = await puppeteer.launch({
+      const executablePath = getPuppeteerExecutablePath();
+      browser = await puppeteer.launch({
+        ...(executablePath ? { executablePath } : {}),
         headless: 'new',
         args: ['--no-sandbox', '--disable-setuid-sandbox']
       });
@@ -551,7 +575,6 @@ exports.getReportPDF = async (req, res) => {
         printBackground: true,
         pageRanges: '1',
       });
-      await browser.close();
 
       const safeAdmission = String(student?.admission_number || 'student').replace(/[^A-Za-z0-9_-]/g, '');
       const filename = `report-card-${safeAdmission}-term${termId}.pdf`;
@@ -559,15 +582,15 @@ exports.getReportPDF = async (req, res) => {
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(pdf);
     } catch (pdfErr) {
-      if (pdfErr.code === 'MODULE_NOT_FOUND') {
-        res.setHeader('Content-Type', 'text/html');
-        return res.send(html);
-      }
-      throw pdfErr;
+      throw new Error(pdfErr.code === 'MODULE_NOT_FOUND'
+        ? 'PDF generator is not installed on the server.'
+        : pdfErr.message || 'Failed to generate PDF.');
+    } finally {
+      if (browser) await browser.close().catch(() => {});
     }
   } catch (err) {
     console.error('Get report PDF error:', err);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(503).json({ error: 'Failed to generate PDF. Please use Print and save as PDF.' });
   }
 };
 

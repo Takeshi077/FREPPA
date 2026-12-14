@@ -714,29 +714,41 @@
         async function downloadPDF() {
             const sessionId = document.getElementById('filter-session').value;
             const termId = document.getElementById('filter-term').value;
+            const error = document.getElementById('error-message');
 
             try {
-                let url;
-                if (isParent && currentChildId) {
-                    url = `${API_BASE}/api/report/child/${currentChildId}/card/pdf?term_id=${termId}&session_id=${sessionId}`;
-                } else {
-                    url = `${API_BASE}/api/report/card/pdf?term_id=${termId}&session_id=${sessionId}`;
-                }
+                error.classList.add('hidden');
+                const base = await getApiBase();
+                const path = isParent && currentChildId
+                    ? `/api/report/child/${currentChildId}/card/pdf?term_id=${termId}&session_id=${sessionId}`
+                    : `/api/report/card/pdf?term_id=${termId}&session_id=${sessionId}`;
                 const token = getToken();
-                const res = await fetch(url, {
+                const res = await fetch(`${base}${path}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-                if (!res.ok) {
-                    const err = await res.json();
-                    throw new Error(err.error || 'Failed to generate PDF');
+                const contentType = res.headers.get('content-type') || '';
+                if (!res.ok || !contentType.toLowerCase().includes('application/pdf')) {
+                    let message = 'Failed to generate PDF. Please use Print and save as PDF.';
+                    try {
+                        const data = await res.json();
+                        message = data.error || message;
+                    } catch {}
+                    throw new Error(message);
                 }
                 const blob = await res.blob();
                 const blobUrl = URL.createObjectURL(blob);
-                window.open(blobUrl, '_blank');
+                const disposition = res.headers.get('content-disposition') || '';
+                const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = filenameMatch ? filenameMatch[1] : `report-card-term${termId}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
                 setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
             } catch (e) {
-                document.getElementById('error-message').textContent = e.message;
-                document.getElementById('error-message').classList.remove('hidden');
+                error.textContent = e.message;
+                error.classList.remove('hidden');
             }
         }
 
