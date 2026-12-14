@@ -294,6 +294,85 @@
         .rc--dense .rc-sign p { margin-bottom: 9px; }
         .rc--dense .rc-foot { margin-top: 7px; padding-top: 5px; }
 
+        @media screen and (max-width: 900px) {
+            .report-shell { width: 100%; padding: 14px 0 28px; }
+            .rc { min-height: 0; padding: 18px; }
+            .rc-lower { grid-template-columns: 1fr; }
+            .rc-domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media screen and (max-width: 640px) {
+            .rc { padding: 14px 12px; font-size: 12px; }
+            .rc-head { flex-wrap: wrap; gap: 10px; padding-bottom: 8px; }
+            .rc-logo { width: 44px; height: 44px; }
+            .rc-head-text { flex: 1 1 calc(100% - 70px); text-align: left; }
+            .rc-head h1 { font-size: 16px; letter-spacing: .3px; }
+            .rc-head p { font-size: 9px; }
+            .rc-tag { margin-left: auto; padding: 4px 7px; font-size: 8.5px; }
+            .rc-title { flex-direction: column; text-align: center; padding: 7px 8px; }
+            .rc-title strong { font-size: 14px; letter-spacing: 2px; }
+            .rc-title span { font-size: 9.5px; }
+            .rc-info { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; padding: 9px; }
+            .rc-info-item { display: block; }
+            .rc-info-item span { display: block; font-size: 8.5px; margin-bottom: 1px; }
+            .rc-info-item strong { font-size: 11px; }
+            .rc-table { display: block; }
+            .rc-table thead { display: none; }
+            .rc-table tbody { display: block; }
+            .rc-table tr {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 6px;
+                padding: 9px;
+                margin-bottom: 8px;
+                border: 1px solid var(--rc-line);
+                border-radius: 6px;
+            }
+            .rc-table tbody tr:nth-child(even) { background: #fff; }
+            .rc-table td {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                min-width: 0;
+                padding: 0;
+                border: 0;
+                font-size: 11px;
+                text-align: left !important;
+            }
+            .rc-table td::before {
+                content: attr(data-label);
+                font-size: 8px;
+                font-weight: 700;
+                letter-spacing: .4px;
+                text-transform: uppercase;
+                color: var(--rc-muted);
+            }
+            .rc-table td:nth-child(2), .rc-table td:nth-child(10) { grid-column: 2 / -1; }
+            .rc-table .rc-subject { font-size: 12px; }
+            .rc-badge { min-width: 18px; font-size: 9.5px; }
+            .rc-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+            .rc-stat { padding: 7px 4px; }
+            .rc-stat b { font-size: 17px; }
+            .rc-panel { padding: 9px; }
+            .rc-domain-grid { gap: 6px; }
+            .rc-domain { font-size: 9.5px; white-space: normal; }
+            .rc-attendance { flex-wrap: wrap; gap: 6px 12px; font-size: 10px; }
+            .rc-remark-row { display: block; padding: 6px 0; }
+            .rc-remark-row span { display: block; width: auto; margin-bottom: 2px; font-size: 9px; }
+            .rc-remark-row strong { font-size: 11px; }
+            .rc-sign { grid-template-columns: 1fr; gap: 8px; }
+            .rc-sign div:last-child { text-align: left; }
+            .rc-sign p { margin-bottom: 8px; }
+        }
+
+        @media screen and (max-width: 380px) {
+            .rc { padding: 12px 9px; }
+            .rc-info { grid-template-columns: 1fr; }
+            .rc-table tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .rc-table td:nth-child(2), .rc-table td:nth-child(10) { grid-column: 1 / -1; }
+            .rc-domain-grid { grid-template-columns: 1fr; }
+        }
+
         @page { size: A4 portrait; margin: 0; }
 
         @media print {
@@ -344,12 +423,12 @@
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col overflow-x-hidden">
     <header class="bg-slate-900 text-white no-print">
-        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+        <div class="container mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
             <a href="student-dashboard.html" class="flex items-center space-x-3 group">
                 <img src="freppa logo.svg.png" alt="Logo" class="w-8 h-8 object-contain">
                 <span class="font-bold text-sm md:text-lg tracking-tight logo-text-dashboard">FREPPA REPORT CARD</span>
             </a>
-            <div class="flex items-center space-x-4">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span id="nav-username" class="text-sm text-amber-400 font-medium hidden"></span>
                 <a href="change-password.html" class="text-sm text-slate-300 hover:text-amber-400 transition-colors">
                     <i class="fa-solid fa-key mr-1"></i> Password
@@ -365,22 +444,22 @@
         <div id="error-message" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm mb-6 no-print"></div>
         <div id="loading-message" class="text-center py-12 text-slate-400"><i class="fa-solid fa-spinner fa-spin text-2xl"></i><p class="mt-2">Loading report card...</p></div>
 
-        <div class="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4 items-stretch sm:items-end mb-6 no-print">
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-3 sm:gap-4 items-stretch sm:items-end mb-6 no-print">
             <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-1">Session</label>
-                <select id="filter-session" class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></select>
+                <select id="filter-session" class="w-full sm:w-auto px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></select>
             </div>
             <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-1">Term</label>
-                <select id="filter-term" class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></select>
+                <select id="filter-term" class="w-full sm:w-auto px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"></select>
             </div>
-            <button id="load-btn" class="bg-amber-500 text-slate-950 hover:bg-amber-600 font-bold px-5 py-2 rounded-lg transition-all">
+            <button id="load-btn" class="w-full sm:w-auto bg-amber-500 text-slate-950 hover:bg-amber-600 font-bold px-5 py-2 rounded-lg transition-all">
                 <i class="fa-solid fa-magnifying-glass mr-1"></i> Load Report
             </button>
-            <button id="print-btn" class="bg-slate-900 text-white hover:bg-slate-800 font-bold px-5 py-2 rounded-lg transition-all">
+            <button id="print-btn" class="w-full sm:w-auto bg-slate-900 text-white hover:bg-slate-800 font-bold px-5 py-2 rounded-lg transition-all">
                 <i class="fa-solid fa-print mr-1"></i> Print
             </button>
-            <button id="pdf-btn" class="bg-green-700 text-white hover:bg-green-800 font-bold px-5 py-2 rounded-lg transition-all">
+            <button id="pdf-btn" class="w-full sm:w-auto bg-green-700 text-white hover:bg-green-800 font-bold px-5 py-2 rounded-lg transition-all">
                 <i class="fa-solid fa-file-pdf mr-1"></i> Download PDF
             </button>
         </div>
@@ -454,16 +533,16 @@
 
             const rows = results.map((r, i) => `
                 <tr>
-                    <td>${i + 1}</td>
-                    <td class="rc-subject">${escapeHtml(r.subject_name)}</td>
-                    <td>${escapeHtml(r.test1 ?? '-')}</td>
-                    <td>${escapeHtml(r.test2 ?? '-')}</td>
-                    <td>${escapeHtml(r.test3 ?? '-')}</td>
-                    <td>${escapeHtml(r.ca_score ?? '-')}</td>
-                    <td>${escapeHtml(r.exam_score ?? '-')}</td>
-                    <td><strong>${escapeHtml(r.total_score ?? '-')}</strong></td>
-                    <td><span class="rc-badge${rcBadgeClass(r.grade)}">${escapeHtml(r.grade || '-')}</span></td>
-                    <td>${escapeHtml(r.remarks || getRemark(r.grade))}</td>
+                    <td data-label="#">${i + 1}</td>
+                    <td class="rc-subject" data-label="Subject">${escapeHtml(r.subject_name)}</td>
+                    <td data-label="T1">${escapeHtml(r.test1 ?? '-')}</td>
+                    <td data-label="T2">${escapeHtml(r.test2 ?? '-')}</td>
+                    <td data-label="T3">${escapeHtml(r.test3 ?? '-')}</td>
+                    <td data-label="CA">${escapeHtml(r.ca_score ?? '-')}</td>
+                    <td data-label="Exam">${escapeHtml(r.exam_score ?? '-')}</td>
+                    <td data-label="Total"><strong>${escapeHtml(r.total_score ?? '-')}</strong></td>
+                    <td data-label="Grade"><span class="rc-badge${rcBadgeClass(r.grade)}">${escapeHtml(r.grade || '-')}</span></td>
+                    <td data-label="Remarks">${escapeHtml(r.remarks || getRemark(r.grade))}</td>
                 </tr>`).join('');
 
             const grandTotal = results.reduce((sum, r) => sum + parseFloat(r.total_score || 0), 0);
