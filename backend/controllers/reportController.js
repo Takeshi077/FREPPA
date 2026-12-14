@@ -575,12 +575,14 @@ exports.getReportPDF = async (req, res) => {
         printBackground: true,
         pageRanges: '1',
       });
+      const pdfBuffer = Buffer.isBuffer(pdf) ? pdf : Buffer.from(pdf);
 
       const safeAdmission = String(student?.admission_number || 'student').replace(/[^A-Za-z0-9_-]/g, '');
       const filename = `report-card-${safeAdmission}-term${termId}.pdf`;
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.send(pdf);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      res.send(pdfBuffer);
     } catch (pdfErr) {
       throw new Error(pdfErr.code === 'MODULE_NOT_FOUND'
         ? 'PDF generator is not installed on the server.'
