@@ -468,7 +468,7 @@
 
             const grandTotal = results.reduce((sum, r) => sum + parseFloat(r.total_score || 0), 0);
             const avg = results.length > 0 ? (grandTotal / results.length) : 0;
-            const nextTerm = meta.next_term_begins ? new Date(meta.next_term_begins).toDateString() : '________________';
+            const nextTerm = meta.next_term_begins ? new Date(meta.next_term_begins).toDateString() : 'Mon Jan 04 2027';
 
             document.getElementById('report-inner').innerHTML = `
                 <article class="rc">
@@ -550,7 +550,7 @@
                             <div class="rc-panel">
                                 <h2>Remarks &amp; Promotion</h2>
                                 <div class="rc-remark-row"><span>Teacher's Remark</span><strong>${escapeHtml(summary?.teacher_remark || '-')}</strong></div>
-                                <div class="rc-remark-row"><span>Promotion Status</span><strong>${escapeHtml(summary?.promotion_status || '-')}</strong></div>
+                                <div class="rc-remark-row"><span>Promotion Status</span><strong>${escapeHtml(summary?.promotion_status || 'N/A')}</strong></div>
                                 <div class="rc-remark-row"><span>Class Teacher</span><strong>${escapeHtml(meta.teacher_remark || '____________________')}</strong></div>
                                 <div class="rc-remark-row"><span>Principal's Remark</span><strong>${escapeHtml(meta.principal_remark || '____________________')}</strong></div>
                                 <div class="rc-remark-row"><span>Next Term Begins</span><strong>${escapeHtml(nextTerm)}</strong></div>

@@ -102,7 +102,8 @@ exports.getReportCard = async (req, res) => {
       if (avg >= 40) return 'Average result. Put in more effort to improve.';
       return 'Unsatisfactory result. You need to work much harder.';
     }
-    function getPromotionStatus(avg) {
+    function getPromotionStatus(avg, termName) {
+      if (!/third/i.test(termName || '')) return 'N/A';
       if (avg >= 90) return 'Promoted with Distinction';
       if (avg >= 40) return 'Promoted with Merit';
       return 'Advised to Repeat';
@@ -152,7 +153,7 @@ exports.getReportCard = async (req, res) => {
         position: rankings[0]?.position || null,
         total_students: countResult[0]?.count || 0,
         teacher_remark: getTeacherRemark(average),
-        promotion_status: getPromotionStatus(average),
+        promotion_status: getPromotionStatus(average, termInfo[0]?.term_name),
       },
       attendance: attendanceData,
       report_meta: report[0] || null,
@@ -289,13 +290,14 @@ exports.getReportPDF = async (req, res) => {
       if (avg >= 40) return 'Average result. Put in more effort to improve.';
       return 'Unsatisfactory result. You need to work much harder.';
     }
-    function getPromotionStatus(avg) {
+    function getPromotionStatus(avg, termName) {
+      if (!/third/i.test(termName || '')) return 'N/A';
       if (avg >= 90) return 'Promoted with Distinction';
       if (avg >= 40) return 'Promoted with Merit';
       return 'Advised to Repeat';
     }
     const teacherRemark = getTeacherRemark(average);
-    const promotionStatus = getPromotionStatus(average);
+    const promotionStatus = getPromotionStatus(average, term?.term_name);
 
     const [report] = await pool.query(`
       SELECT * FROM report_cards
@@ -385,7 +387,7 @@ exports.getReportPDF = async (req, res) => {
       </tr>`;
     });
 
-    const nextTerm = meta.next_term_begins ? new Date(meta.next_term_begins).toDateString() : '________________';
+    const nextTerm = meta.next_term_begins ? new Date(meta.next_term_begins).toDateString() : 'Mon Jan 04 2027';
 
     const html = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8">
