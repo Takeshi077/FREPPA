@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const { authenticateToken, requireRole } = require('../middleware/auth');
 const {
@@ -76,5 +76,7 @@ router.get('/best-students', getBestStudents);
 router.post('/report-cards/generate', generateReportCards);
 router.put('/report-cards/finalize', finalizeReportCards);
 router.get('/report-cards', getReportCards);
+router.get('/report-cards/download-zip', require('../controllers/reportController').downloadClassReportCardsZip);
 
 module.exports = router;
+
