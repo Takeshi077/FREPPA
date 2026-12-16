@@ -1334,7 +1334,8 @@
             const sessionId = document.getElementById('rc-filter-session').value;
             const classId = document.getElementById('rc-filter-class').value;
             if (!termId || !sessionId) { alert('Select term and session.'); return; }
-            if (!classId) { alert('Select a class to download all its report cards.'); return; }
+            const scopeLabel = classId ? 'the selected class' : 'ALL classes';
+            if (!confirm('Download report card PDFs for ' + scopeLabel + ' as a ZIP?')) return;
 
             const btn = this;
             const original = btn.innerHTML;
@@ -1569,4 +1570,5 @@
     </script>
 </body>
 </html>
+
 

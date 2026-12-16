@@ -1,5 +1,5 @@
 ﻿const pool = require('../config/db');
-const { buildReportPdfForStudent, getCurrentTermId, getCurrentSessionId } = require('../utils/reportPdf');
+const { buildReportPdfForStudent, createReportPdfRenderer, getCurrentTermId, getCurrentSessionId } = require('../utils/reportPdf');
 const { makeZip } = require('../utils/simpleZip');
 const { getNextTermBegins } = require('../config/reportCalendar');
 
@@ -147,45 +147,64 @@ exports.getReportPDF = async (req, res) => {
 exports.downloadClassReportCardsZip = async (req, res) => {
   try {
     const { class_id, term_id, session_id } = req.query;
-    if (!class_id) return res.status(400).json({ error: 'class_id is required.' });
     const termId = term_id || (await getCurrentTermId());
     const sessionId = session_id || (await getCurrentSessionId());
     if (!termId || !sessionId) return res.status(400).json({ error: 'No active term or session set.' });
 
-    const [classes] = await pool.query('SELECT id, class_name, section FROM classes WHERE id = ?', [class_id]);
-    if (classes.length === 0) return res.status(404).json({ error: 'Class not found.' });
-    const classRow = classes[0];
-    const [students] = await pool.query(`
-      SELECT s.id, u.full_name, s.admission_number FROM students s JOIN users u ON s.user_id = u.id
-      WHERE s.class_id = ? ORDER BY u.full_name`, [class_id]);
-    if (students.length === 0) return res.status(404).json({ error: 'No students found in this class.' });
+    let classRows = [];
+    if (class_id) {
+      const [rows] = await pool.query('SELECT id, class_name, section FROM classes WHERE id = ?', [class_id]);
+      if (rows.length === 0) return res.status(404).json({ error: 'Class not found.' });
+      classRows = rows;
+    } else {
+      const [rows] = await pool.query('SELECT id, class_name, section FROM classes ORDER BY class_name, section');
+      classRows = rows;
+    }
+    if (classRows.length === 0) return res.status(404).json({ error: 'No classes found.' });
 
     const entries = [];
     const usedNames = new Map();
-    for (const st of students) {
-      try {
-        const { buffer, filename } = await buildReportPdfForStudent(st.id, termId, sessionId);
-        let outName = filename;
-        const key = outName.toLowerCase();
-        const n = (usedNames.get(key) || 0) + 1;
-        usedNames.set(key, n);
-        if (n > 1) outName = outName.replace(/\.pdf$/i, ` (${n}).pdf`);
-        entries.push({ name: outName, data: buffer });
-      } catch (e) {
-        console.error('Skipping report card for student', st.id, e.message);
+    const errors = [];
+    const renderer = await createReportPdfRenderer();
+    try {
+      for (const classRow of classRows) {
+        const [students] = await pool.query(`
+          SELECT s.id, u.full_name, s.admission_number FROM students s JOIN users u ON s.user_id = u.id
+          WHERE s.class_id = ? ORDER BY u.full_name`, [classRow.id]);
+        const safeClass = ((classRow.class_name + (classRow.section ? ' ' + classRow.section : '')).replace(/[<>:\"/\\|?*\x00-\x1F]/g, ' ').replace(/\s+/g, ' ').trim() || 'class');
+        for (const st of students) {
+          try {
+            const { buffer, filename } = await renderer.render(st.id, termId, sessionId);
+            let outName = class_id ? filename : (safeClass + '/' + filename);
+            const key = outName.toLowerCase();
+            const n = (usedNames.get(key) || 0) + 1;
+            usedNames.set(key, n);
+            if (n > 1) outName = outName.replace(/\.pdf$/i, ` (${n}).pdf`);
+            entries.push({ name: outName, data: buffer });
+          } catch (e) {
+            console.error('Skipping report card for student', st.id, st.full_name, e.message);
+            errors.push(`${st.full_name}: ${e.message}`);
+          }
+        }
       }
+    } finally {
+      await renderer.close();
     }
-    if (entries.length === 0) return res.status(404).json({ error: 'No report card PDFs could be generated for this class.' });
+    if (entries.length === 0) {
+      const detail = errors[0] ? ` (${errors[0]})` : '';
+      return res.status(404).json({ error: `No report card PDFs could be generated for the selected class(es).${detail}` });
+    }
 
     const zip = makeZip(entries);
-    const safeClass = `${classRow.class_name}${classRow.section ? ' ' + classRow.section : ''}`.replace(/[<>:"/\\|?*\x00-\x1F]/g, ' ').replace(/\s+/g, ' ').trim() || 'class';
-    const zipName = `${safeClass}-report-cards.zip`;
+    const zipName = class_id
+      ? (((classRows[0].class_name + (classRows[0].section ? ' ' + classRows[0].section : '')).replace(/[<>:\"/\\|?*\x00-\x1F]/g, ' ').replace(/\s+/g, ' ').trim() || 'class') + '-report-cards.zip')
+      : 'all-classes-report-cards.zip';
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${zipName}"`);
     res.setHeader('Content-Length', zip.length);
     res.send(zip);
   } catch (err) {
     console.error('Download class report cards zip error:', err);
-    res.status(500).json({ error: 'Failed to generate class report cards ZIP.' });
+    res.status(500).json({ error: 'Failed to generate class report cards ZIP. ' + (err.message || '') });
   }
 };

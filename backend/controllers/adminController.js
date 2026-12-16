@@ -1,4 +1,4 @@
-const bcrypt = require('bcryptjs');
+﻿const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 const { getNextTermBegins } = require('../config/reportCalendar');
 const { validatePassword } = require('../utils/password');
@@ -798,9 +798,10 @@ exports.generateReportCards = async (req, res) => {
     classCounts.forEach(c => { countMap[c.class_id] = c.total; });
 
     let generated = 0;
+    let skippedNoResults = 0;
     for (const student of students) {
       const rank = rankingMap[student.id];
-      if (!rank) continue;
+      if (!rank) { skippedNoResults++; continue; }
 
       await pool.query(
         `INSERT INTO report_cards (student_id, term_id, session_id, grand_total, subject_count, average, class_position, total_students, next_term_begins)
@@ -813,7 +814,10 @@ exports.generateReportCards = async (req, res) => {
       generated++;
     }
 
-    res.json({ message: `${generated} report cards generated/updated successfully.` });
+    const message = skippedNoResults > 0
+      ? `${generated} report card(s) generated/updated. ${skippedNoResults} student(s) skipped (no results for selected term/session).`
+      : `${generated} report cards generated/updated successfully.`;
+    res.json({ message, generated, skipped_no_results: skippedNoResults });
   } catch (err) {
     console.error('Generate report cards error:', err);
     res.status(500).json({ error: 'Internal server error.' });
@@ -961,3 +965,4 @@ exports.createTerm = async (req, res) => {
     res.status(500).json({ error: 'Internal server error.' });
   }
 };
+
