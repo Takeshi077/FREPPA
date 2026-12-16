@@ -1335,34 +1335,39 @@
             const classId = document.getElementById('rc-filter-class').value;
             if (!termId || !sessionId) { alert('Select term and session.'); return; }
             const scopeLabel = classId ? 'the selected class' : 'ALL classes';
-            if (!confirm('Download report card PDFs for ' + scopeLabel + ' as a ZIP?')) return;
+            if (!confirm('Download report card PDFs for ' + scopeLabel + ' as a ZIP? This may take a while.')) return;
 
             const btn = this;
             const original = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Preparing ZIP...';
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 10 * 60 * 1000);
             try {
                 const base = await getApiBase();
                 const token = getToken();
-                const url = base + '/api/admin/report-cards/download-zip?term_id=' + encodeURIComponent(termId) + '&session_id=' + encodeURIComponent(sessionId) + '&class_id=' + encodeURIComponent(classId);
-                const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+                let url = base + '/api/admin/report-cards/download-zip?term_id=' + encodeURIComponent(termId) + '&session_id=' + encodeURIComponent(sessionId);
+                if (classId) url += '&class_id=' + encodeURIComponent(classId);
+                const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token }, signal: controller.signal });
                 if (!res.ok) {
                     let msg = 'Failed to download ZIP.';
-                    try { const j = await res.json(); msg = j.error || msg; } catch (e) { try { msg = await res.text(); } catch (e2) {} }
+                    try { const j = await res.json(); msg = j.error || msg; } catch (e) { try { msg = (await res.text()) || msg; } catch (e2) {} }
                     throw new Error(msg);
                 }
                 const blob = await res.blob();
                 const cd = res.headers.get('content-disposition') || '';
                 const m = cd.match(/filename="([^"]+)"/i);
-                const name = m ? m[1] : 'class-report-cards.zip';
+                const name = m ? m[1] : 'report-cards.zip';
                 const a = document.createElement('a');
                 const obj = URL.createObjectURL(blob);
                 a.href = obj; a.download = name;
                 document.body.appendChild(a); a.click(); a.remove();
                 URL.revokeObjectURL(obj);
             } catch (e) {
-                alert(e.message || 'Failed to download ZIP.');
+                if (e.name === 'AbortError') alert('Download timed out. Try downloading one class at a time.');
+                else alert(e.message || 'Failed to download ZIP.');
             } finally {
+                clearTimeout(timer);
                 btn.disabled = false;
                 btn.innerHTML = original;
             }

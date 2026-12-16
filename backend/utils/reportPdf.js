@@ -174,11 +174,12 @@ async function createReportPdfRenderer() {
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
   const page = await browser.newPage();
+  page.setDefaultTimeout(60000);
   return {
     async render(studentId, termId, sessionId) {
       const data = await getReportData(studentId, termId, sessionId);
       const html = buildReportHtml(data);
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
       let sheetHeight = await page.evaluate(() => document.querySelector('.sheet').getBoundingClientRect().height);
       if (sheetHeight > 1110) { await page.evaluate(() => document.querySelector('.sheet').classList.add('dense')); sheetHeight = await page.evaluate(() => document.querySelector('.sheet').getBoundingClientRect().height); }
       if (sheetHeight > 1110) { const scale = Math.max(0.5, 1110 / sheetHeight); await page.evaluate(s => { const sheet = document.querySelector('.sheet'); sheet.style.zoom = String(s); sheet.style.width = (210 / s) + 'mm'; }, scale); }
